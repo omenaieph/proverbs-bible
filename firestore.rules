@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Rule 0: Default catch-all denies access to all unmapped endpoints
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Security Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Entity Schemas
+
+    // (1) Bookmark validation gate
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['id', 'book', 'chapter', 'passagePreview', 'timestamp'])
+        && data.keys().size() <= 8
+        && data.id is string && data.id.size() <= 128
+        && data.book is string && data.book.size() <= 128
+        && data.chapter is int && data.chapter >= 1
+        && data.passagePreview is string && data.passagePreview.size() <= 2000
+        && data.timestamp is string && data.timestamp.size() <= 100
+        && (!data.keys().hasAny(['note']) || (data.note is string && data.note.size() <= 10000))
+        && (!data.keys().hasAny(['tags']) || (data.tags is list && data.tags.size() <= 20));
+    }
+
+    // (2) Highlight validation gate
+    function isValidHighlight(data) {
+      return data.keys().hasAll(['id', 'book', 'chapter', 'verse', 'passagePreview', 'color', 'timestamp'])
+        && data.keys().size() == 7
+        && data.id is string && data.id.size() <= 128
+        && data.book is string && data.book.size() <= 128
+        && data.chapter is int && data.chapter >= 1
+        && data.verse is int && data.verse >= 1
+        && data.passagePreview is string && data.passagePreview.size() <= 1000
+        && data.color is string && (data.color == 'yellow' || data.color == 'green' || data.color == 'blue' || data.color == 'pink' || data.color == 'purple')
+        && data.timestamp is string && data.timestamp.size() <= 100;
+    }
+
+    // (3) Study Progression validation gate
+    function isValidProgress(data) {
+      return data.keys().hasAll(['completedChapters', 'streak', 'historyLog'])
+        && data.keys().size() <= 5
+        && data.streak is int && data.streak >= 0
+        && data.completedChapters is map
+        && data.historyLog is list
+        && data.historyLog.size() <= 5000;
+    }
+
+    // Root-user scope boundary match coordinates
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Bookmarks Collection
+      match /bookmarks/{bookmarkId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(bookmarkId) && isValidBookmark(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Verse Highlights Collection
+      match /highlights/{highlightId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(highlightId) && isValidHighlight(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Progress Tracker Singular Sub-Node
+      match /progress/state {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidProgress(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

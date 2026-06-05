@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A saved scripture bookmark with custom commentary notes and tags.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique bookmark ID." },
+        "book": { "type": "string", "description": "The Bible book name." },
+        "chapter": { "type": "integer", "description": "The chapter number." },
+        "verse": { "type": "integer", "description": "The verse number, if specific." },
+        "passagePreview": { "type": "string", "description": "A snapshot of the scripture verses." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Creation timestamp." },
+        "note": { "type": "string", "description": "User annotations and study reflections." },
+        "tags": { "type": "array", "description": "User folders or thematic tag strings." }
+      },
+      "required": ["id", "book", "chapter", "passagePreview", "timestamp"]
+    },
+    "Highlight": {
+      "title": "Highlight",
+      "description": "An elegant color overlay highlight applied to a specific verse.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique highlight ID." },
+        "book": { "type": "string", "description": "Bible book name." },
+        "chapter": { "type": "integer", "description": "The chapter number." },
+        "verse": { "type": "integer", "description": "The verse number." },
+        "passagePreview": { "type": "string", "description": "Verbatim scripture text context." },
+        "color": { "type": "string", "enum": ["yellow", "green", "blue", "pink", "purple"], "description": "Standard color code." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time highlight was applied." }
+      },
+      "required": ["id", "book", "chapter", "verse", "passagePreview", "color", "timestamp"]
+    },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Tracks chapter completions, reading history, and dynamic reading streak metrics.",
+      "type": "object",
+      "properties": {
+        "streak": { "type": "integer", "description": "Current consecutive days read." },
+        "lastReadDate": { "type": "string", "description": "Last timestamp progress was made." },
+        "completedChapters": { "type": "object", "description": "A key-value map from book names to list of completed chapters." },
+        "historyLog": { "type": "array", "description": "Historical log entries detailing books and chapters finished." }
+      },
+      "required": ["streak", "completedChapters", "historyLog"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": "Bookmark",
+      "description": "Self-authored bookmarks and personal commentary."
+    },
+    "/users/{userId}/highlights/{highlightId}": {
+      "schema": "Highlight",
+      "description": "Highlighter overlays applied inside the Bible reader."
+    },
+    "/users/{userId}/progress/state": {
+      "schema": "UserProgress",
+      "description": "Singular progression state document recording study statistics."
+    }
+  }
+}

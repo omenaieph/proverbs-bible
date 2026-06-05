@@ -1,0 +1,6 @@
+{
+  "name": "Proverbs",
+  "description": "A responsive Bible reader and study application offering verse-by-verse structural breakdowns (wisdom, purpose, historical context), related thematic stories, and a systematic sequential reading plan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
